@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Routines - Memory Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #gameContainer {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        #header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        #header h1 {
+            font-size: 42px;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        #header p {
+            font-size: 18px;
+            opacity: 0.95;
+        }
+
+        #stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.95);
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .stat-box h3 {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .stat-box p {
+            color: #333;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        #gameBoard {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            aspect-ratio: 3/4;
+            background: white;
+            border-radius: 12px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s, box-shadow 0.3s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .card:hover:not(.flipped):not(.matched) {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            opacity: 0.7;
+            transform: scale(0.95);
+            cursor: default;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-back::before {
+            content: '🗓️';
+            font-size: 48px;
+            animation: rotate 3s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .card-front {
+            transform: rotateY(180deg);
+            background: white;
+            border: 3px solid #667eea;
+        }
+
+        .card-day {
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .card-icon {
+            font-size: 36px;
+            margin: 8px 0;
+        }
+
+        .card-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            line-height: 1.3;
+            margin-bottom: 5px;
+        }
+
+        .card-description {
+            font-size: 9px;
+            color: #666;
+            text-align: center;
+            line-height: 1.2;
+            overflow-y: auto;
+            max-height: 60px;
+        }
+
+        #controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        #difficultySelect {
+            padding: 15px 25px;
+            border-radius: 25px;
+            border: 3px solid white;
+            background: rgba(255,255,255,0.95);
+            font-size: 16px;
+            font-weight: bold;
+            color: #667eea;
+            cursor: pointer;
+        }
+
+        #victoryModal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #victoryModal.show {
+            display: flex;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            padding: 50px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 0 60px rgba(102,126,234,0.8);
+            max-width: 500px;
+            animation: slideIn 0.5s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .modal-content .stats {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .emoji-rain {
+            position: fixed;
+            font-size: 30px;
+            pointer-events: none;
+            animation: fall 3s linear;
+            z-index: 999;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            #gameBoard {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            #gameBoard {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            
+            .card-icon {
+                font-size: 28px;
+            }
+            
+            .card-title {
+                font-size: 10px;
+            }
+            
+            .card-description {
+                font-size: 8px;
+            }
+
+            #header h1 {
+                font-size: 32px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #gameBoard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="header">
+            <h1>🎮 TEAM ROUTINES MEMORY GAME 🎮</h1>
+            <p>¡Encuentra las parejas de tareas semanales!</p>
+        </div>
+
+        <div id="stats">
+            <div class="stat-box">
+                <h3>⏱️ Tiempo</h3>
+                <p id="timer">0:00</p>
+            </div>
+            <div class="stat-box">
+                <h3>🎯 Movimientos</h3>
+                <p id="moves">0</p>
+            </div>
+            <div class="stat-box">
+                <h3>✅ Parejas</h3>
+                <p id="matches">0/<span id="totalPairs">0</span></p>
+            </div>
+        </div>
+
+        <div id="gameBoard"></div>
+
+        <div id="controls">
+            <select id="difficultySelect">
+                <option value="easy">🟢 Fácil (6 parejas)</option>
+                <option value="medium" selected>🟡 Medio (10 parejas)</option>
+                <option value="hard">🔴 Difícil (15 parejas)</option>
+            </select>
+            <button class="btn" onclick="startGame()">🔄 Nuevo Juego</button>
+            <button class="btn" onclick="showRules()">📖 Ver Rutinas</button>
+        </div>
+    </div>
+
+    <div id="victoryModal">
+        <div class="modal-content">
+            <h2>🎉 ¡FELICITACIONES! 🎉</h2>
+            <p>¡Has completado el juego de memoria!</p>
+            <div class="stats">
+                <p><strong>⏱️ Tiempo:</strong> <span id="finalTime">0:00</span></p>
+                <p><strong>🎯 Movimientos:</strong> <span id="finalMoves">0</span></p>
+                <p><strong>⭐ Precisión:</strong> <span id="accuracy">0</span>%</p>
+            </div>
+            <p>¡Ahora conoces mejor las rutinas del equipo! 💪</p>
+            <button class="btn" onclick="closeModal()">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        const routines = [
+            // MONDAY
+            {
+                day: 'Lunes',
+                icon: '👥',
+                title: 'Team Meeting Start of Week',
+                description: 'Compartir con equipos lo que se revisó en la reunión de Supervisores. Organizar el trabajo de semana.',
+                color: '#FF6B6B'
+            },
+            {
+                day: 'Lunes',
+                icon: '📝',
+                title: 'Actualizar Doc Morado',
+                description: 'Actualizar documento morado con los temas pendientes por revisar con el equipo de Investment / Lift US.',
+                color: '#4ECDC4'
+            },
+            {
+                day: 'Lunes',
+                icon: '📊',
+                title: 'Weekly Partner EOC Report',
+                description: 'Llenar documento y actualizar información del Status Update 2025.',
+                color: '#95E1D3'
+            },
+            
+            // TUESDAY
+            {
+                day: 'Martes',
+                icon: '🚀',
+                title: 'LIFT TEAM Status',
+                description: 'PMX Lift Investment + Activation Weekly Status - Revisar con el equipo.',
+                color: '#F38181'
+            },
+            {
+                day: 'Martes',
+                icon: '💰',
+                title: 'Revisar Invoices',
+                description: 'Revisar invoices pendientes en el reporte de Rajat y reconciliar si es necesario. Dejar notas.',
+                color: '#AA96DA'
+            },
+            {
+                day: 'Martes',
+                icon: '🇮🇳',
+                title: 'Weekly Traffic LATAM + India',
+                description: 'Llenar el documento de tráfico con India. Hacer los call outs correspondientes.',
+                color: '#FCBAD3'
+            },
+            
+            // WEDNESDAY
+            {
+                day: 'Miércoles',
+                icon: '💎',
+                title: 'Prisma Follow Up 2026',
+                description: 'Actualizar antes de la reunión con Central. Reunión Quincenal.',
+                color: '#A8D8EA'
+            },
+            {
+                day: 'Miércoles',
+                icon: '✅',
+                title: 'Activation Process',
+                description: 'Hacer seguimiento con equipos que el proceso de Activación se haya completado con éxito.',
+                color: '#FFCFDF'
+            },
+            
+            // THURSDAY
+            {
+                day: 'Jueves',
+                icon: '❓',
+                title: 'Office Hours - Inquiry Doc',
+                description: 'Office Hours - Inquiry Doc - LATAM - CENTRAL TEAM.',
+                color: '#FEE2C5'
+            },
+            {
+                day: 'Jueves',
+                icon: '📋',
+                title: 'Trackers Revision',
+                description: 'Revisar que el tracker de "Pacing & Campaign Follow Up" esté actualizado con las Campañas y EOC reports al día.',
+                color: '#C7CEEA'
+            },
+            
+            // FRIDAY
+            {
+                day: 'Viernes',
+                icon: '🏁',
+                title: 'Team Meeting End of Week',
+                description: 'Compartir con equipos lo revisado en la reunión de Supervisores. Cerrar el trabajo de semana y pendientes.',
+                color: '#B5EAD7'
+            },
+            {
+                day: 'Viernes',
+                icon: '📱',
+                title: 'Smartsheet Campaign Updates',
+                description: 'Actualizar el estatus de las campañas en la columna "Status" / No modificar nada más.',
+                color: '#FFDAC1'
+            },
+            
+            // ADICIONALES (para nivel difícil)
+            {
+                day: 'Lunes',
+                icon: '💬',
+                title: 'Chat con el Equipo',
+                description: 'Poner en el chat con los chicos el listado de pendientes de la semana.',
+                color: '#FF9AA2'
+            },
+            {
+                day: 'Viernes',
+                icon: '📝',
+                title: 'Listado de Pendientes',
+                description: 'Poner en el chat el listado de pendientes y cerrar semana.',
+                color: '#E2F0CB'
+            },
+            {
+                day: 'Martes',
+                icon: '🔍',
+                title: 'Reconciliación',
+                description: 'Reconciliar invoices y dejar direccionamiento en el documento.',
+                color: '#FFDFD3'
+            }
+        ];
+
+        let gameState = {
+            cards: [],
+            flippedCards: [],
+            matchedPairs: 0,
+            moves: 0,
+            startTime: null,
+            timerInterval: null,
+            canFlip: true,
+            difficulty: 'medium'
+        };
+
+        function getDifficultyPairs() {
+            const difficulty = document.getElementById('difficultySelect').value;
+            const pairsCount = {
+                'easy': 6,
+                'medium': 10,
+                'hard': 15
+            };
+            return pairsCount[difficulty] || 10;
+        }
+
+        function createDeck() {
+            const pairsNeeded = getDifficultyPairs();
+            const selectedRoutines = routines.slice(0, pairsNeeded);
+            const deck = [...selectedRoutines, ...selectedRoutines];
+            
+            // Shuffle deck
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            
+            return deck;
+        }
+
+        function createCard(routine, index) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.index = index;
+            card.dataset.id = routines.indexOf(routine);
+            
+            card.innerHTML = `
+                <div class="card-face card-back"></div>
+                <div class="card-face card-front">
+                    <div class="card-day">${routine.day}</div>
+                    <div class="card-icon">${routine.icon}</div>
+                    <div class="card-title">${routine.title}</div>
+                    <div class="card-description">${routine.description}</div>
+                </div>
+            `;
+            
+            card.addEventListener('click', () => flipCard(card));
+            
+            return card;
+        }
+
+        function flipCard(card) {
+            if (!gameState.canFlip || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                return;
+            }
+            
+            if (gameState.flippedCards.length < 2) {
+                card.classList.add('flipped');
+                gameState.flippedCards.push(card);
+                
+                if (gameState.flippedCards.length === 2) {
+                    gameState.moves++;
+                    document.getElementById('moves').textContent = gameState.moves;
+                    checkMatch();
+                }
+            }
+        }
+
+        function checkMatch() {
+            gameState.canFlip = false;
+            const [card1, card2] = gameState.flippedCards;
+            
+            if (card1.dataset.id === card2.dataset.id) {
+                // Match!
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    gameState.matchedPairs++;
+                    document.getElementById('matches').textContent = gameState.matchedPairs;
+                    
+                    createConfetti(card1);
+                    createConfetti(card2);
+                    
+                    gameState.flippedCards = [];
+                    gameState.canFlip = true;
+                    
+                    if (gameState.matchedPairs === getDifficultyPairs()) {
+                        endGame();
+                    }
+                }, 500);
+            } else {
+                // No match
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    gameState.flippedCards = [];
+                    gameState.canFlip = true;
+                }, 1000);
+            }
+        }
+
+        function createConfetti(card) {
+            const rect = card.getBoundingClientRect();
+            const emojis = ['🎉', '⭐', '✨', '🌟', '💫'];
+            
+            for (let i = 0; i < 5; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'emoji-rain';
+                confetti.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                confetti.style.left = rect.left + rect.width / 2 + 'px';
+                confetti.style.top = rect.top + rect.height / 2 + 'px';
+                confetti.style.setProperty('--x', (Math.random() - 0.5) * 200 + 'px');
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        function startTimer() {
+            gameState.startTime = Date.now();
+            gameState.timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('timer').textContent = 
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+        }
+
+        function startGame() {
+            stopTimer();
+            
+            gameState = {
+                cards: [],
+                flippedCards: [],
+                matchedPairs: 0,
+                moves: 0,
+                startTime: null,
+                timerInterval: null,
+                canFlip: true,
+                difficulty: document.getElementById('difficultySelect').value
+            };
+            
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            const deck = createDeck();
+            document.getElementById('totalPairs').textContent = getDifficultyPairs();
+            document.getElementById('matches').textContent = '0';
+            document.getElementById('moves').textContent = '0';
+            document.getElementById('timer').textContent = '0:00';
+            
+            deck.forEach((routine, index) => {
+                const card = createCard(routine, index);
+                board.appendChild(card);
+            });
+            
+            startTimer();
+        }
+
+        function endGame() {
+            stopTimer();
+            
+            const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            const timeString = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            const perfectMoves = getDifficultyPairs();
+            const accuracy = Math.round((perfectMoves / gameState.moves) * 100);
+            
+            document.getElementById('finalTime').textContent = timeString;
+            document.getElementById('finalMoves').textContent = gameState.moves;
+            document.getElementById('accuracy').textContent = accuracy;
+            
+            document.getElementById('victoryModal').classList.add('show');
+            
+            // Confetti explosion
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'emoji-rain';
+                    confetti.textContent = ['🎉', '🎊', '⭐', '✨', '🌟'][Math.floor(Math.random() * 5)];
+                    confetti.style.left = Math.random() * window.innerWidth + 'px';
+                    confetti.style.top = '0px';
+                    document.body.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 100);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('victoryModal').classList.remove('show');
+            startGame();
+        }
+
+        function showRules() {
+            const rulesText = `
+📅 RUTINAS SEMANALES DEL EQUIPO
+
+🔴 LUNES:
+• Team Meeting - Inicio de semana
+• Actualizar documento morado
+• Weekly Partner EOC Report
+• Chat con listado de pendientes
+
+🟠 MARTES:
+• LIFT TEAM Status
+• Revisar Invoices con Rajat
+• Weekly Traffic LATAM + India
+• Reconciliación de invoices
+
+🟡 MIÉRCOLES:
+• Prisma Follow Up 2026
+• Activation Process & Checklist
+
+🟢 JUEVES:
+• Office Hours - Inquiry Doc
+• Trackers Revision (Pacing & Campaign)
+
+🔵 VIERNES:
+• Team Meeting - Fin de semana
+• Smartsheet Campaign Updates
+• Cerrar pendientes de la semana
+            `;
+            alert(rulesText);
+        }
+
+        // Iniciar el juego al cargar
+        window.addEventListener('load', startGame);
+    </script>
+</body>
+</html>
